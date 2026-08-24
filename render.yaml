@@ -1,6 +1,7 @@
 services:
-  - type: static
+  - type: web
     name: echo-ecw
+    runtime: static
     plan: free
     buildCommand: ""
     staticPublishPath: .
