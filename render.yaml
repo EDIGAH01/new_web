@@ -1,0 +1,6 @@
+services:
+  - type: static
+    name: echo-ecw
+    plan: free
+    buildCommand: ""
+    staticPublishPath: .

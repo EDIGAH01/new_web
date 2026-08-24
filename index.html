@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ECHO ECW — Software, security, design and hardware</title>
+<meta name="description" content="ECHO ECW builds software, secures it, designs the brand around it, and repairs the hardware it runs on. Thika and Nairobi, Kenya." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ECHO ECW — design tokens
+   Palette: indigo ink base, bone text, and a five-step
+   "frequency spectrum" ramp — one hue per service line.
+   ============================================================ */
+:root{
+  --ink:      #0B0A16;
+  --ink-2:    #100E22;
+  --ink-3:    #191634;
+  --bone:     #F1EEFB;
+  --mute:     #948DB4;
+  --line:     rgba(255,255,255,.09);
+  --line-2:   rgba(255,255,255,.16);
+
+  --h1: #4C5FD6;   /* software      */
+  --h2: #7C5CC4;   /* cyber security*/
+  --h3: #B9527A;   /* graphics      */
+  --h4: #C77A45;   /* hardware      */
+  --h5: #C9A24B;   /* maintenance   */
+
+  --display: 'Archivo', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --pad: clamp(20px, 5vw, 88px);
+  --ease: cubic-bezier(.22,.61,.36,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--ink);
+  color:var(--bone);
+  font-family:var(--body);
+  font-weight:300;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--h5);outline-offset:3px;border-radius:2px}
+
+/* ---------- type ---------- */
+.display{
+  font-family:var(--display);
+  font-variation-settings:'wdth' 118,'wght' 800;
+  text-transform:uppercase;
+  line-height:.92;
+  letter-spacing:-.015em;
+}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--mute);
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--h5);flex:none;
+  box-shadow:0 0 0 0 rgba(255,200,87,.6);
+  animation:ping 2.6s var(--ease) infinite;
+}
+@keyframes ping{
+  0%{box-shadow:0 0 0 0 rgba(255,200,87,.55)}
+  70%{box-shadow:0 0 0 12px rgba(255,200,87,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,200,87,0)}
+}
+
+/* ---------- loader ---------- */
+#loader{
+  position:fixed;inset:0;z-index:200;background:var(--ink);
+  display:grid;place-items:center;
+  transition:opacity .7s var(--ease), visibility .7s;
+}
+#loader.done{opacity:0;visibility:hidden}
+.load-mark{position:relative;display:grid;place-items:center;width:200px;height:200px}
+.load-ring{
+  position:absolute;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--h1);
+  animation:echo 2.2s var(--ease) infinite;
+}
+.load-ring:nth-child(2){animation-delay:.45s;border-color:var(--h3)}
+.load-ring:nth-child(3){animation-delay:.9s;border-color:var(--h5)}
+@keyframes echo{
+  0%{transform:scale(.4);opacity:0}
+  25%{opacity:.9}
+  100%{transform:scale(4.2);opacity:0}
+}
+.load-word{font-family:var(--mono);font-size:12px;letter-spacing:.4em;color:var(--mute)}
+
+/* ---------- background canvas ---------- */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ---------- nav ---------- */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:16px var(--pad);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background .4s var(--ease), border-color .4s var(--ease), padding .4s var(--ease);
+  border-bottom:1px solid transparent;
+}
+header.stuck{
+  background:rgba(11,10,22,.78);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom-color:var(--line);
+  padding-top:12px;padding-bottom:12px;
+}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand b{
+  font-family:var(--display);font-variation-settings:'wdth' 125,'wght' 900;
+  font-size:19px;letter-spacing:.01em;
+}
+.brand span{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--mute)}
+nav{display:flex;align-items:center;gap:30px}
+nav a{font-size:13.5px;color:var(--mute);transition:color .25s}
+nav a:hover{color:var(--bone)}
+.nav-cta{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid var(--line-2);border-radius:999px;padding:9px 18px;color:var(--bone);
+  transition:border-color .3s, background .3s, color .3s;
+}
+.nav-cta:hover{background:var(--bone);color:var(--ink);border-color:var(--bone)}
+#burger{display:none;background:none;border:0;color:var(--bone);font-family:var(--mono);font-size:12px;letter-spacing:.15em;cursor:pointer;padding:8px}
+
+/* ---------- hero ---------- */
+#hero{
+  position:relative;z-index:2;
+  min-height:100svh;
+  padding:130px var(--pad) 0;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.hero-top{max-width:940px;padding-top:2vh}
+h1{
+  font-size:clamp(44px,8.2vw,124px);
+  margin:22px 0 0;
+}
+.line-mask{overflow:hidden;display:block}
+.line-mask > span{
+  display:block;transform:translateY(105%);
+  animation:rise 1s var(--ease) forwards;
+}
+.line-mask:nth-of-type(2) > span{animation-delay:.1s}
+.line-mask:nth-of-type(3) > span{animation-delay:.2s}
+@keyframes rise{to{transform:translateY(0)}}
+h1 em{
+  font-style:normal;
+  background:linear-gradient(96deg,var(--h1),var(--h2) 65%,var(--h3));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-sub{
+  max-width:46ch;margin-top:30px;font-size:clamp(15px,1.5vw,18px);color:#C6BFE0;
+  opacity:0;animation:fade .9s var(--ease) .55s forwards;
+}
+@keyframes fade{to{opacity:1}}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;opacity:0;animation:fade .9s var(--ease) .7s forwards}
+.btn{
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  padding:15px 26px;border-radius:999px;border:1px solid var(--line-2);
+  display:inline-flex;align-items:center;gap:10px;cursor:pointer;
+  transition:transform .3s var(--ease), background .3s, color .3s, border-color .3s;
+}
+.btn.solid{background:var(--bone);color:var(--ink);border-color:var(--bone)}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost:hover{border-color:var(--bone)}
+.btn .dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
+
+/* spectrum strip */
+.spectrum{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  border-top:1px solid var(--line);
+  margin-top:60px;
+  opacity:0;animation:fade 1s var(--ease) .9s forwards;
+}
+.band{padding:18px 14px 26px;border-right:1px solid var(--line);position:relative}
+.band:last-child{border-right:0}
+.band::before{content:'';position:absolute;top:-1px;left:0;height:2px;width:0;background:var(--c);transition:width .8s var(--ease)}
+.spectrum.lit .band::before{width:100%}
+.band:nth-child(2)::before{transition-delay:.12s}
+.band:nth-child(3)::before{transition-delay:.24s}
+.band:nth-child(4)::before{transition-delay:.36s}
+.band:nth-child(5)::before{transition-delay:.48s}
+.band i{font-family:var(--mono);font-style:normal;font-size:10px;color:var(--c);letter-spacing:.2em}
+.band p{font-size:13px;margin-top:8px;color:#CFC9E6;line-height:1.35}
+
+/* ---------- generic section ---------- */
+.section{
+  position:relative;z-index:2;background:var(--ink);
+  padding:clamp(80px,11vw,150px) var(--pad);
+  border-top:1px solid var(--line);
+}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:56px}
+.sec-head h2{font-size:clamp(30px,4.6vw,60px);max-width:16ch}
+.sec-head p{max-width:38ch;color:var(--mute);font-size:15px}
+
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease), transform .8s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+/* ---------- services ---------- */
+.svc-wrap{display:grid;grid-template-columns:1.35fr .65fr;gap:clamp(24px,4vw,64px);align-items:start}
+.svc-list{border-top:1px solid var(--line)}
+.svc{
+  border-bottom:1px solid var(--line);
+  padding:26px 0;cursor:pointer;position:relative;
+  transition:padding-left .45s var(--ease);
+}
+.svc::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--c);
+  transform:scaleY(0);transform-origin:top;transition:transform .45s var(--ease);
+}
+.svc.on{padding-left:22px}
+.svc.on::before{transform:scaleY(1)}
+.svc-row{display:flex;align-items:baseline;gap:18px}
+.svc-num{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.15em;flex:none;width:26px}
+.svc h3{
+  font-family:var(--display);font-variation-settings:'wdth' 105,'wght' 700;
+  text-transform:uppercase;font-size:clamp(20px,2.9vw,34px);line-height:1;
+  transition:color .35s;flex:1;
+}
+.svc.on h3{color:var(--c)}
+.svc-plus{font-family:var(--mono);color:var(--mute);font-size:18px;transition:transform .45s var(--ease), color .35s;line-height:1}
+.svc.on .svc-plus{transform:rotate(45deg);color:var(--c)}
+.svc-body{max-height:0;overflow:hidden;transition:max-height .6s var(--ease)}
+.svc.on .svc-body{max-height:260px}
+.svc-body-in{padding:16px 0 6px 44px;max-width:56ch}
+.svc-body-in p{font-size:15px;color:#C6BFE0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tags span{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+  border:1px solid var(--line-2);border-radius:999px;padding:5px 11px;color:var(--mute);
+}
+.svc-visual{position:sticky;top:110px}
+#obj{width:100%;aspect-ratio:1/1;display:block;cursor:grab}
+#obj:active{cursor:grabbing}
+.visual-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--mute);text-align:center;text-transform:uppercase}
+
+/* ---------- process ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.step{background:var(--ink);padding:34px 30px 40px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.2em}
+.step h3{
+  font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 700;
+  text-transform:uppercase;font-size:26px;margin:14px 0 12px;
+}
+.step p{font-size:14.5px;color:#BDB6D8}
+.step-bar{height:2px;width:38px;margin-bottom:26px}
+
+/* ---------- commitments ---------- */
+.pledges{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.pledge{background:var(--ink-2);padding:30px 26px}
+.pledge b{
+  display:block;font-family:var(--display);font-variation-settings:'wdth' 100,'wght' 700;
+  font-size:34px;letter-spacing:-.01em;margin-bottom:8px;
+}
+.pledge span{font-size:13.5px;color:var(--mute)}
+
+/* ---------- contact ---------- */
+#contact{background:var(--ink-2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.wide{grid-column:1/-1}
+label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+input,textarea,select{
+  background:transparent;border:0;border-bottom:1px solid var(--line-2);
+  color:var(--bone);font-family:var(--body);font-size:16px;padding:11px 2px;
+  transition:border-color .3s;
+}
+select{color:var(--bone)}
+select option{background:var(--ink-3);color:var(--bone)}
+input:focus,textarea:focus,select:focus{outline:none;border-bottom-color:var(--h5)}
+textarea{resize:vertical;min-height:96px}
+.form-foot{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:26px}
+#status{font-family:var(--mono);font-size:12px;color:var(--h5)}
+.contact-side{display:flex;flex-direction:column;gap:26px}
+.contact-side div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:7px;font-weight:400}
+.contact-side div p{font-size:16px}
+.contact-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:clamp(30px,6vw,90px)}
+
+/* ---------- footer ---------- */
+footer{
+  position:relative;z-index:2;background:var(--ink);border-top:1px solid var(--line);
+  padding:44px var(--pad);
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;align-items:center;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase;
+}
+.foot-links{display:flex;gap:22px}
+.foot-links a:hover{color:var(--bone)}
+
+/* ---------- responsive ---------- */
+@media (max-width:960px){
+  .svc-wrap{grid-template-columns:1fr}
+  .svc-visual{position:relative;top:0;order:-1;max-width:340px;margin:0 auto 10px}
+  .contact-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  nav{
+    position:fixed;inset:56px 0 auto;flex-direction:column;align-items:flex-start;gap:6px;
+    background:rgba(11,10,22,.97);backdrop-filter:blur(16px);
+    padding:20px var(--pad) 28px;border-bottom:1px solid var(--line);
+    transform:translateY(-130%);transition:transform .45s var(--ease);
+  }
+  nav.open{transform:translateY(0)}
+  nav a{font-size:18px;padding:9px 0}
+  .nav-cta{margin-top:10px}
+  #burger{display:block}
+  .spectrum{grid-template-columns:1fr 1fr}
+  .band{border-bottom:1px solid var(--line)}
+  .band:nth-child(2n){border-right:0}
+  .form-grid{grid-template-columns:1fr}
+  .svc-body-in{padding-left:0}
+  #hero{padding-top:110px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition-duration:.01ms !important}
+  .line-mask > span{transform:none}
+  .hero-sub,.hero-actions,.spectrum{opacity:1}
+  .rv{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="load-mark">
+    <div class="load-ring"></div><div class="load-ring"></div><div class="load-ring"></div>
+    <div class="load-word">ECHO ECW</div>
+  </div>
+</div>
+
+<canvas id="bg"></canvas>
+
+<header id="hdr">
+  <a class="brand" href="#top"><b>ECHO</b><span>ECW</span></a>
+  <nav id="nav">
+    <a href="#services">Services</a>
+    <a href="#process">How we work</a>
+    <a href="#pledges">Commitments</a>
+    <a class="nav-cta" href="#contact">Request a consultation</a>
+  </nav>
+  <button id="burger" aria-label="Toggle menu" aria-expanded="false">MENU</button>
+</header>
+
+<main id="top">
+
+  <section id="hero">
+    <div class="hero-top">
+      <div class="eyebrow">Thika &amp; Nairobi, Kenya</div>
+      <h1 class="display">
+        <span class="line-mask"><span>From the logo</span></span>
+        <span class="line-mask"><span>on your invoice</span></span>
+        <span class="line-mask"><span>to the <em>server</em> it runs on.</span></span>
+      </h1>
+      <p class="hero-sub">ECHO ECW builds your software, secures it, designs the brand around it, and maintains the hardware it runs on — one accountable team across the entire stack.</p>
+      <div class="hero-actions">
+        <a class="btn solid" href="#contact"><span class="dot"></span>Start a project</a>
+        <a class="btn ghost" href="#services">View our services</a>
+      </div>
+    </div>
+
+    <div class="spectrum" id="spectrum">
+      <div class="band" style="--c:var(--h1)"><i>01</i><p>Software development</p></div>
+      <div class="band" style="--c:var(--h2)"><i>02</i><p>Cyber security</p></div>
+      <div class="band" style="--c:var(--h3)"><i>03</i><p>Graphics design</p></div>
+      <div class="band" style="--c:var(--h4)"><i>04</i><p>Hardware repair</p></div>
+      <div class="band" style="--c:var(--h5)"><i>05</i><p>Maintenance</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="services">
+    <div class="sec-head rv">
+      <h2 class="display">Five disciplines, one accountable partner</h2>
+      <p>Select a line of work below to view its scope in detail.</p>
+    </div>
+
+    <div class="svc-wrap">
+      <div class="svc-list">
+        <article class="svc on" style="--c:var(--h1)" data-i="0">
+          <div class="svc-row"><span class="svc-num">01</span><h3>Software development</h3><span class="svc-plus">+</span></div>
+          <div class="svc-body"><div class="svc-body-in">
+            <p>We build web systems, mobile applications and the internal tools that keep an organization running — documented, version-controlled, and readable by whoever maintains them next.</p>
+            <div class="tags"><span>Web apps</span><span>Mobile</span><span>APIs</span><span>Databases</span><span>Automation</span></div>
+          </div></div>
+        </article>
+
+        <article class="svc" style="--c:var(--h2)" data-i="1">
+          <div class="svc-row"><span class="svc-num">02</span><h3>Cyber security</h3><span class="svc-plus">+</span></div>
+          <div class="svc-body"><div class="svc-body-in">
+            <p>We identify vulnerabilities before they are exploited: assessments, hardening, continuous monitoring, and incident response planning. Findings are delivered in plain language, prioritized by risk and ease of remediation.</p>
+            <div class="tags"><span>Penetration testing</span><span>Security audits</span><span>Hardening</span><span>Incident response</span><span>Staff training</span></div>
+          </div></div>
+        </article>
+
+        <article class="svc" style="--c:var(--h3)" data-i="2">
+          <div class="svc-row"><span class="svc-num">03</span><h3>Graphics design</h3><span class="svc-plus">+</span></div>
+          <div class="svc-body"><div class="svc-body-in">
+            <p>Brand identity, print and packaging, plus the interface design that carries that identity onto a screen. All source files are provided, not exports alone.</p>
+            <div class="tags"><span>Brand identity</span><span>Print &amp; signage</span><span>UI design</span><span>Motion</span><span>Social kits</span></div>
+          </div></div>
+        </article>
+
+        <article class="svc" style="--c:var(--h4)" data-i="3">
+          <div class="svc-row"><span class="svc-num">04</span><h3>Hardware repair</h3><span class="svc-plus">+</span></div>
+          <div class="svc-body"><div class="svc-body-in">
+            <p>Laptops, desktops, printers and peripherals. Board-level repair where it is cost-effective, and clear replacement guidance where it is not. Every diagnosis is quoted before a device is opened.</p>
+            <div class="tags"><span>Diagnostics</span><span>Board repair</span><span>Upgrades</span><span>Data recovery</span><span>Screens &amp; batteries</span></div>
+          </div></div>
+        </article>
+
+        <article class="svc" style="--c:var(--h5)" data-i="4">
+          <div class="svc-row"><span class="svc-num">05</span><h3>Maintenance</h3><span class="svc-plus">+</span></div>
+          <div class="svc-body"><div class="svc-body-in">
+            <p>Scheduled servicing and support contracts for offices, schools and computer labs — backups verified, networks monitored, and equipment logged to prevent fleet-wide failure.</p>
+            <div class="tags"><span>Support contracts</span><span>Backups</span><span>Networking</span><span>Asset registers</span><span>Lab servicing</span></div>
+          </div></div>
+        </article>
+      </div>
+
+      <div class="svc-visual">
+        <canvas id="obj" aria-hidden="true"></canvas>
+        <p class="visual-cap">Drag to rotate</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="process">
+    <div class="sec-head rv">
+      <h2 class="display">Our process</h2>
+      <p>Three stages, applied consistently on every engagement. The third is why clients remain with us.</p>
+    </div>
+    <div class="steps rv">
+      <div class="step">
+        <div class="step-bar" style="background:var(--h1)"></div>
+        <div class="step-n">STAGE 01</div>
+        <h3>Listen</h3>
+        <p>We assess your environment on site — hardware, network, data and workflow. You receive a written summary and a fixed quote before any work begins.</p>
+      </div>
+      <div class="step">
+        <div class="step-bar" style="background:var(--h3)"></div>
+        <div class="step-n">STAGE 02</div>
+        <h3>Build</h3>
+        <p>Software delivered in stages you can review and test. Hardware repaired using parts you approve. Design reviewed in rounds throughout, not presented only at completion.</p>
+      </div>
+      <div class="step">
+        <div class="step-bar" style="background:var(--h5)"></div>
+        <div class="step-n">STAGE 03</div>
+        <h3>Echo</h3>
+        <p>Handover is often where vendor relationships end. We remain engaged through a maintenance schedule, keep documentation current, and provide responsive support when issues arise outside normal hours.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pledges">
+    <div class="sec-head rv">
+      <h2 class="display">Our commitments</h2>
+      <p>Standards you can hold us to on every engagement.</p>
+    </div>
+    <div class="pledges rv">
+      <div class="pledge"><b>Same-day response</b><span>Diagnostics booked before noon are assessed the same working day in Thika and Nairobi.</span></div>
+      <div class="pledge"><b>Fixed quote</b><span>You approve a price before any device is opened or any line of code is written.</span></div>
+      <div class="pledge"><b>Full ownership</b><span>Source code, design files and administrative credentials are transferred in full at project close.</span></div>
+      <div class="pledge"><b>Plain language</b><span>Reports written for decision-makers, without requiring a technical translator.</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="contact-grid">
+      <div class="rv">
+        <div class="eyebrow">Start here</div>
+        <h2 class="display" style="font-size:clamp(30px,4.6vw,58px);margin:18px 0 30px;max-width:14ch">Tell us about your project or requirement</h2>
+        <form id="form" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" required></div>
+            <div class="field"><label for="org">Company or organization</label><input id="org" name="org" type="text"></div>
+            <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" required></div>
+            <div class="field"><label for="need">Service required</label>
+              <select id="need" name="need">
+                <option>Software development</option>
+                <option>Cyber security</option>
+                <option>Graphics design</option>
+                <option>Hardware repair</option>
+                <option>Maintenance contract</option>
+                <option>Not sure yet</option>
+              </select>
+            </div>
+            <div class="field wide"><label for="msg">Details</label><textarea id="msg" name="msg" placeholder="Please include relevant equipment, timelines, and any troubleshooting already attempted."></textarea></div>
+          </div>
+          <div class="form-foot">
+            <button class="btn solid" type="submit"><span class="dot"></span>Send enquiry</button>
+            <span id="status" role="status"></span>
+          </div>
+        </form>
+      </div>
+
+      <aside class="contact-side rv">
+        <div><b>Visit us</b><p>Kenyatta Highway, Thika<br>Mon–Sat, 8:30am – 6:00pm</p></div>
+        <div><b>Call</b><p>+254 704 403 481</p></div>
+        <div><b>Email</b><p>edigahclifford@gmail.com</p></div>
+        <div><b>Support contracts</b><p>Contract clients have access to a direct line, answered outside standard business hours.</p></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© <span id="yr"></span> ECHO ECW</span>
+  <div class="foot-links">
+    <a href="#services">Services</a><a href="#process">Process</a><a href="#contact">Contact</a>
+  </div>
+  <span>Built in Kenya</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var HUES = [0x4C5FD6, 0x7C5CC4, 0xB9527A, 0xC77A45, 0xC9A24B];
+
+/* ============================================================
+   1. HERO SCENE — the 3D ECHO logo
+   An extruded "E" inside three tilted orbit rings, with an
+   echo pulse released every few seconds and a quiet dust field.
+   ============================================================ */
+var bgCanvas = document.getElementById('bg');
+var renderer, scene, camera, logoGroup, rings = [], pulses = [], dust, clock;
+
+function buildE(){
+  var s = new THREE.Shape();
+  var pts = [[0,0],[3,0],[3,.95],[.95,.95],[.95,1.85],[2.5,1.85],
+             [2.5,2.75],[.95,2.75],[.95,3.65],[3,3.65],[3,4.6],[0,4.6]];
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (var i=1;i<pts.length;i++) s.lineTo(pts[i][0], pts[i][1]);
+  s.closePath();
+  var g = new THREE.ExtrudeGeometry(s, {
+    depth:.62, bevelEnabled:true, bevelThickness:.07, bevelSize:.07, bevelSegments:3, curveSegments:2
+  });
+  g.center();
+  applySpectrumGradient(g);
+  return g;
+}
+
+// Paints the geometry left-to-right with the same blue→purple→pink→orange→yellow
+// ramp used for the hero title (var(--h1..h5)), via vertex colors.
+function applySpectrumGradient(g){
+  var stops = [0, .3, .55, .78, 1].map(function(p, i){
+    return {p:p, c:new THREE.Color(HUES[i]).offsetHSL(0, 0, -.22)};
+  });
+  g.computeBoundingBox();
+  var minX = g.boundingBox.min.x, span = g.boundingBox.max.x - minX || 1;
+  var pos = g.attributes.position;
+  var colors = new Float32Array(pos.count * 3);
+  var tmp = new THREE.Color();
+  for (var i=0;i<pos.count;i++){
+    var t = (pos.getX(i) - minX) / span;
+    var a = stops[0], b = stops[stops.length-1];
+    for (var j=0;j<stops.length-1;j++){
+      if (t >= stops[j].p && t <= stops[j+1].p){ a = stops[j]; b = stops[j+1]; break; }
+    }
+    var lt = (b.p === a.p) ? 0 : (t - a.p)/(b.p - a.p);
+    tmp.copy(a.c).lerp(b.c, lt);
+    colors[i*3] = tmp.r; colors[i*3+1] = tmp.g; colors[i*3+2] = tmp.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+function initHero(){
+  renderer = new THREE.WebGLRenderer({canvas:bgCanvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, .1, 100);
+  camera.position.set(0, 0, 13);
+
+  logoGroup = new THREE.Group();
+  scene.add(logoGroup);
+
+  // the mark
+  var mark = new THREE.Mesh(buildE(), new THREE.MeshStandardMaterial({
+    color:0xffffff, vertexColors:true, metalness:.35, roughness:.32
+  }));
+  mark.scale.setScalar(.86);
+  logoGroup.add(mark);
+
+  // orbit rings — one per pair of tilts
+  var ringSpec = [
+    {r:3.5, t:.055, hue:HUES[0], rx:.45, ry:.2},
+    {r:4.4, t:.035, hue:HUES[2], rx:-.9, ry:.6},
+    {r:5.3, t:.025, hue:HUES[4], rx:.3, ry:-.85}
+  ];
+  ringSpec.forEach(function(sp){
+    var m = new THREE.Mesh(
+      new THREE.TorusGeometry(sp.r, sp.t, 8, 140),
+      new THREE.MeshBasicMaterial({color:sp.hue, transparent:true, opacity:.55})
+    );
+    m.rotation.set(sp.rx, sp.ry, 0);
+    m.userData.spin = (Math.random()>.5?1:-1) * (.05 + Math.random()*.07);
+    logoGroup.add(m); rings.push(m);
+  });
+
+  // dust field
+  var count = window.innerWidth < 760 ? 260 : 620;
+  var pos = new Float32Array(count*3);
+  for (var i=0;i<count;i++){
+    var r = 7 + Math.random()*11, th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+    pos[i*3]   = r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1] = r*Math.sin(ph)*Math.sin(th)*.6;
+    pos[i*3+2] = r*Math.cos(ph)*.5 - 3;
+  }
+  var dg = new THREE.BufferGeometry();
+  dg.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  dust = new THREE.Points(dg, new THREE.PointsMaterial({
+    color:0x9E96C4, size:.045, transparent:true, opacity:.7, sizeAttenuation:true
+  }));
+  scene.add(dust);
+
+  scene.add(new THREE.AmbientLight(0x6C63A8, .55));
+  var key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4,6,8); scene.add(key);
+  var fill = new THREE.PointLight(HUES[0], 26, 30); fill.position.set(-7,-3,6); scene.add(fill);
+  var rim  = new THREE.PointLight(HUES[2], 22, 30); rim.position.set(6,-4,-5); scene.add(rim);
+
+  clock = new THREE.Clock();
+}
+
+var pulseIdx = 0;
+function emitPulse(){
+  var m = new THREE.Mesh(
+    new THREE.TorusGeometry(1, .018, 6, 120),
+    new THREE.MeshBasicMaterial({color:HUES[pulseIdx++ % HUES.length], transparent:true, opacity:.45})
+  );
+  m.rotation.x = Math.PI/2.6;
+  m.userData.life = 0;
+  logoGroup.add(m); pulses.push(m);
+}
+
+/* ============================================================
+   2. SERVICE OBJECT SCENE — one shape per line of work
+   ============================================================ */
+var oCanvas = document.getElementById('obj');
+var oRen, oScene, oCam, oMesh, oWire, oGroup, oGeoms, oClock;
+var drag = {on:false, x:0, y:0, vx:0, vy:0, rx:0, ry:0};
+
+function initObject(){
+  oRen = new THREE.WebGLRenderer({canvas:oCanvas, antialias:true, alpha:true});
+  oRen.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  sizeObject();
+
+  oScene = new THREE.Scene();
+  oCam = new THREE.PerspectiveCamera(40, 1, .1, 60);
+  oCam.position.set(0,0,7.4);
+
+  oGroup = new THREE.Group(); oScene.add(oGroup);
+
+  oGeoms = [
+    new THREE.BoxGeometry(2.6,2.6,2.6,2,2,2),              // software: the block
+    new THREE.OctahedronGeometry(2.1,0),                    // security: the facet
+    new THREE.TorusKnotGeometry(1.4,.42,150,20),            // design: the curve
+    new THREE.CylinderGeometry(1.7,1.7,.65,14),             // hardware: the disc
+    new THREE.IcosahedronGeometry(1.95,1)                   // maintenance: the sphere
+  ];
+
+  oMesh = new THREE.Mesh(oGeoms[0], new THREE.MeshStandardMaterial({
+    color:HUES[0], metalness:.55, roughness:.28, flatShading:true
+  }));
+  oWire = new THREE.Mesh(oGeoms[0], new THREE.MeshBasicMaterial({
+    color:0xffffff, wireframe:true, transparent:true, opacity:.14
+  }));
+  oWire.scale.setScalar(1.09);
+  oGroup.add(oMesh, oWire);
+
+  oScene.add(new THREE.AmbientLight(0x8880B8, .7));
+  var k = new THREE.DirectionalLight(0xffffff, 1.15); k.position.set(3,5,6); oScene.add(k);
+  var b = new THREE.PointLight(0xffffff, 14, 24); b.position.set(-5,-3,4); oScene.add(b);
+
+  oClock = new THREE.Clock();
+
+  oCanvas.addEventListener('pointerdown', function(e){
+    drag.on = true; drag.x = e.clientX; drag.y = e.clientY;
+    oCanvas.setPointerCapture(e.pointerId);
+  });
+  oCanvas.addEventListener('pointermove', function(e){
+    if(!drag.on) return;
+    drag.vy += (e.clientX - drag.x) * .006;
+    drag.vx += (e.clientY - drag.y) * .006;
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+    oCanvas.addEventListener(ev, function(){ drag.on = false; });
+  });
+}
+
+function sizeObject(){
+  var w = oCanvas.clientWidth || 360;
+  oRen.setSize(w, w, false);
+}
+
+function setObject(i){
+  if(!oMesh) return;
+  oMesh.geometry = oGeoms[i];
+  oWire.geometry = oGeoms[i];
+  oMesh.material.color.setHex(HUES[i]);
+  oGroup.scale.setScalar(.55);   // pop back up in the loop
+}
+
+/* ============================================================
+   3. RENDER LOOP
+   ============================================================ */
+var scrollY = 0;
+function loop(){
+  requestAnimationFrame(loop);
+  var t = clock.getElapsedTime();
+  var dt = Math.min(clock.getDelta(), .05);
+
+  // hero
+  var p = Math.min(scrollY / (window.innerHeight || 1), 1);
+  logoGroup.rotation.y = (reduced ? .35 : t*.14) + p*1.6;
+  logoGroup.rotation.x = Math.sin(t*.24)*.07 - p*.25;
+  logoGroup.position.y = p*3.2;
+  logoGroup.position.x = p*2.4;
+  logoGroup.scale.setScalar(1 - p*.42);
+  dust.rotation.y = t*.02;
+  bgCanvas.style.opacity = String(Math.max(0, 1 - p*1.25));
+
+  rings.forEach(function(r){ r.rotation.z += r.userData.spin * dt; });
+
+  for (var i = pulses.length-1; i >= 0; i--){
+    var m = pulses[i];
+    m.userData.life += dt;
+    var k = m.userData.life / 3.2;
+    m.scale.setScalar(.6 + k*7);
+    m.material.opacity = Math.max(0, .8 * (1-k));
+    if (k >= 1){ logoGroup.remove(m); m.geometry.dispose(); m.material.dispose(); pulses.splice(i,1); }
+  }
+
+  renderer.render(scene, camera);
+
+  // service object
+  if (oRen){
+    if (!drag.on && !reduced){ drag.vy += .0016; }
+    drag.rx += drag.vx; drag.ry += drag.vy;
+    drag.vx *= .93; drag.vy *= .93;
+    oGroup.rotation.x = drag.rx;
+    oGroup.rotation.y = drag.ry;
+    oGroup.position.y = reduced ? 0 : Math.sin(t*.9)*.16;
+    var s = oGroup.scale.x;
+    oGroup.scale.setScalar(s + (1 - s) * .12);
+    oRen.render(oScene, oCam);
+  }
+}
+
+/* ============================================================
+   4. PAGE BEHAVIOUR
+   ============================================================ */
+function ui(){
+  // loader
+  window.setTimeout(function(){
+    document.getElementById('loader').classList.add('done');
+    document.getElementById('spectrum').classList.add('lit');
+  }, reduced ? 100 : 1500);
+
+  // sticky header + scroll position for the 3D
+  var hdr = document.getElementById('hdr');
+  function onScroll(){
+    scrollY = window.scrollY || window.pageYOffset;
+    hdr.classList.toggle('stuck', scrollY > 40);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  // mobile menu
+  var burger = document.getElementById('burger'), nav = document.getElementById('nav');
+  burger.addEventListener('click', function(){
+    var open = nav.classList.toggle('open');
+    burger.textContent = open ? 'CLOSE' : 'MENU';
+    burger.setAttribute('aria-expanded', String(open));
+  });
+  nav.addEventListener('click', function(e){
+    if (e.target.tagName === 'A'){ nav.classList.remove('open'); burger.textContent = 'MENU'; }
+  });
+
+  // reveals
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, {threshold:.15});
+  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+
+  // service accordion drives the 3D object
+  var svcs = document.querySelectorAll('.svc');
+  svcs.forEach(function(el){
+    el.addEventListener('click', function(){
+      var i = +el.dataset.i;
+      if (el.classList.contains('on')) return;
+      svcs.forEach(function(s){ s.classList.remove('on'); });
+      el.classList.add('on');
+      setObject(i);
+    });
+  });
+
+  // enquiry form → opens a pre-filled email
+  var form = document.getElementById('form'), status = document.getElementById('status');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('name').value.trim();
+    var email = document.getElementById('email').value.trim();
+    if (!name || !email){ status.textContent = 'Please provide your name and email address so we can respond.'; return; }
+    var body = 'Name: ' + name
+      + '\nCompany: ' + document.getElementById('org').value
+      + '\nEmail: ' + email
+      + '\nNeed: ' + document.getElementById('need').value
+      + '\n\n' + document.getElementById('msg').value;
+    window.location.href = 'mailto:edigahclifford@gmail.com?subject=' +
+      encodeURIComponent('Enquiry — ' + document.getElementById('need').value) +
+      '&body=' + encodeURIComponent(body);
+    status.textContent = 'Your email client will open — send the message and we will respond within one business day.';
+  });
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  window.addEventListener('resize', function(){
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    sizeObject();
+  });
+}
+
+/* boot */
+if (window.THREE){
+  initHero();
+  initObject();
+  loop();
+  if (!reduced){
+    emitPulse();
+    window.setInterval(emitPulse, 4200);
+  }
+}
+ui();
+})();
+</script>
+</body>
+</html>
