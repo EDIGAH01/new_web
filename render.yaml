@@ -2,6 +2,5 @@ services:
   - type: web
     name: echo-ecw
     runtime: static
-    plan: free
     buildCommand: ""
     staticPublishPath: .
